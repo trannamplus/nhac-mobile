@@ -1,0 +1,12 @@
+{
+  "appId": "cv.trannam.nhacmobile",
+  "appName": "Nhạc Mobile",
+  "webDir": "www",
+  "server": {
+    "url": "https://trannam.cv/project/nhac-mobile/",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "always"
+  }
+}

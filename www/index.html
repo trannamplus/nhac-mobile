@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Nhạc Mobile — Nghe nhạc & xem YouTube</title>
+<meta name="description" content="Nhạc trẻ, DJ, rap, lofi, bolero và video YouTube. Lưu bài yêu thích và hẹn giờ tắt nhạc.">
+<meta name="theme-color" content="#111114">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nhạc Mobile">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+<style>
+  :root {
+    color-scheme:dark;
+    --bg:#111114; --card:#1d1d22; --soft:#24242a; --line:#ffffff17;
+    --text:#faf9fa; --muted:#b0afb9; --accent:#ff8964; --tint:#ff805217;
+    --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  body{margin:0;background:radial-gradient(ellipse 60% 510px at 20% 15%,#ff70450a,transparent),var(--bg);
+    color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+  .wrap{width:min(92%,1192px);margin:auto;padding:var(--safe-t) 0 calc(28px + var(--safe-b))}
+  h1,h2,p{margin:0}
+  button,a,input{font:inherit;color:inherit}
+  button,a{touch-action:manipulation}
+  a{color:var(--accent);text-underline-offset:3px}
+  button{background:none;padding:0;border:none;cursor:pointer}
+  button:disabled{opacity:.45;cursor:default}
+  button:active:not(:disabled){transform:scale(.975)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .solid{fill:currentColor;stroke:none}
+  .flex,button,.yt{display:flex;align-items:center;gap:9px}
+  button,.yt{justify-content:center;min-height:44px;min-width:44px;border-radius:12px;font-weight:600}
+  .layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);column-gap:clamp(28px,4vw,60px);
+    grid-template-areas:"top top" "panel panel" "player library";align-items:start}
+  header{grid-area:top;display:flex;justify-content:space-between;align-items:center;gap:12px;
+    min-height:84px;border-bottom:1px solid var(--line);margin-bottom:32px}
+  h1{font-size:22px;letter-spacing:-.7px;white-space:nowrap}
+  h1 img{width:42px;height:42px;border-radius:13px}
+  .actions{gap:12px;margin-left:auto}
+  .actions button,.option{background:var(--soft);padding:0 16px;border-radius:24px;font-size:14px}
+  #account{min-height:44px;justify-content:center;font-size:14px;gap:0}
+  #verifying{color:var(--muted)}
+  #profile{min-width:0}
+  #avatar{width:34px;height:34px;border-radius:50%;object-fit:cover}
+  #profileName{max-width:172px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #btnLogout{flex:none;color:var(--accent);padding-inline:8px}
+  #googlePanel{overflow-wrap:anywhere}
+  #googlePanel ol{padding-left:20px;margin:6px 0 0}
+  #btnInstall{border:1px solid #ffffff25;background:transparent}
+  #btnSleep[aria-pressed=true],.option[aria-pressed=true]{background:var(--tint);color:var(--accent)}
+  #btnSleep{font-variant-numeric:tabular-nums}
+  #find{display:none}
+  #panels{grid-area:panel}
+  .panel{position:relative;background:var(--card);padding:18px 54px 18px 20px;margin-bottom:24px;
+    border:1px solid var(--line);border-radius:18px;color:var(--muted);line-height:1.65}
+  .panel strong{color:var(--text)}
+  .panel .close{position:absolute;top:8px;right:6px}
+  #options{flex-wrap:wrap;margin-top:10px}
+  .player-card{grid-area:player;min-width:0;background:var(--card);border-radius:24px;overflow:hidden;
+    box-shadow:0 22px 55px #0003,0 0 0 1px var(--line);scroll-margin-top:calc(var(--safe-t) + 12px)}
+  .player-box{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;background:#000}
+  .player-box iframe,#player,.preview{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0}
+  .preview{overflow:hidden;background:radial-gradient(circle at 76% 10%,#ffc682,transparent 44%),
+    linear-gradient(118deg,#82394d,#eb735a 46%,#a96153 74%,#693148);isolation:isolate}
+  .preview::before{content:"";position:absolute;inset:-20%;background:var(--art) center/cover;
+    filter:blur(30px);opacity:.46;mix-blend-mode:luminosity}
+  .preview::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#fff1,transparent 55%,#1b041e44);z-index:-1}
+  .record,.sleeve{position:absolute;height:76%;aspect-ratio:1;box-shadow:0 14px 25px #20071773}
+  .record{border-radius:50%;left:50%;transform:translateX(-18%);border:3px solid #171519;
+    background:repeating-radial-gradient(#ffffff0c 0 1px,#0002 1.4px 2.8px),
+      conic-gradient(#101013,#474348 12%,#0f0f12 22%,#28262a 30%,#0a0a0e 42%,#444046 59%,#161619 68%,#09090c 82%,#2d292b 92%,#101013)}
+  .record::before{content:"";position:absolute;inset:32%;border-radius:50%;border:4px solid #181619;
+    background:radial-gradient(circle,#171419 0 5%,#ffd792 6% 9%,transparent 10%),linear-gradient(55deg,#ee594b,#ffa856)}
+  .sleeve{left:50%;transform:translateX(-82%);overflow:hidden;border-radius:6px;
+    background:linear-gradient(154deg,#3e203d 0%,#c85953 43%,#ffb161 72%,#913457)}
+  .sleeve::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #fff3;
+    background:linear-gradient(90deg,#0002,#fff3 1%,#0002 2%,transparent 3%),linear-gradient(120deg,#fff1,transparent 44%)}
+  .sleeve img,.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .sleeve span{position:absolute;inset:12%;text-align:left;font-size:clamp(19px,2.6vw,36px);
+    font-weight:800;letter-spacing:-.04em;line-height:1.15;text-shadow:0 1px 12px #48153955}
+  .preview:active:not(:disabled){transform:none}
+  .details{padding:18px 26px 0}
+  .between{justify-content:space-between}
+  .status{font-weight:600;color:var(--accent);font-size:13px;gap:6px}
+  .status svg{width:18px}
+  .yt{color:var(--muted);text-decoration:none;gap:5px;font-size:13px;min-height:36px}
+  .yt svg:first-child{width:20px}
+  .yt svg:last-child{width:15px}
+  .title-row{margin-top:4px}
+  .track-info,.copy{min-width:0}
+  h2{letter-spacing:-.6px;font-size:clamp(22px,2.1vw,29px);line-height:1.22;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #nowAuthor,.artist{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #nowAuthor{margin-top:5px}
+  .heart{color:var(--muted);flex:none;border-radius:50%}
+  .heart[aria-pressed=true]{color:var(--accent)}
+  .heart[aria-pressed=true] svg{fill:currentColor}
+  #btnFav svg{width:26px;height:26px}
+  #notice{font-size:14px;color:#ffceaa;padding-top:9px;overflow-wrap:anywhere}
+  .seek{margin-top:10px}
+  input[type=range]{appearance:none;-webkit-appearance:none;cursor:pointer;display:block;width:100%;margin:0;height:28px;
+    background:linear-gradient(to right,var(--accent) var(--progress,0%),#44444c var(--progress,0%)) center/100% 4px no-repeat}
+  input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;
+    height:12px;width:12px;background:var(--accent);border-radius:50%}
+  input[type=range]::-moz-range-thumb{height:12px;width:12px;border:0;background:var(--accent);border-radius:50%}
+  .times{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:-2px}
+  .controls{justify-content:space-evenly;margin:3px auto 19px;max-width:460px}
+  .ctl{color:var(--muted);border-radius:50%}
+  .ctl[aria-pressed=true],.tools button[aria-pressed=true]{color:var(--accent)}
+  .skip{color:var(--text)}
+  .skip svg{width:28px;height:28px}
+  .play{width:68px;height:68px;background:var(--accent);color:#211512;box-shadow:0 4px 22px #ff714b26}
+  .play svg{width:32px;height:32px}
+  .tools{border-top:1px solid var(--line);padding:9px 0;gap:14px;color:var(--muted)}
+  .tools button{gap:7px;font-size:13px}
+  .vol{flex:1;max-width:154px;margin-right:auto}
+  .vol input{min-width:0}
+  .library{grid-area:library;min-width:0;scroll-margin-top:calc(10px + var(--safe-t))}
+  .tabs{gap:24px;border-bottom:1px solid var(--line)}
+  .tabs button{position:relative;font-size:16px;min-height:46px;border-radius:0;
+    padding:0 2px 12px;color:var(--muted);font-weight:650}
+  .tabs button[aria-pressed=true]{color:var(--accent)}
+  .tabs button[aria-pressed=true]::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;background:currentColor;border-radius:3px}
+  .search{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:0 14px;height:50px;margin:20px 0 16px;color:var(--muted)}
+  .search:focus-within{border-color:var(--accent)}
+  .search input{border:none;outline:0;background:transparent;min-width:0;flex:1;color:var(--text);font-size:16px}
+  .search input::placeholder{color:#a5a3ae;font-size:14px}
+  .search button{color:var(--accent);margin-right:-10px}
+  .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px;scroll-snap-type:x proximity}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;padding:0 15px;min-height:38px;background:var(--soft);color:#d1cfd6;border-radius:40px;font-size:14px;scroll-snap-align:start}
+  .chip[aria-pressed=true]{background:var(--accent);color:#271711}
+  .list-heading{margin:11px 0 7px;min-height:44px}
+  .list-heading h2{font-size:19px;letter-spacing:-.3px}
+  #count{font-size:13px;color:var(--muted);white-space:nowrap}
+  #playAll{color:var(--accent);font-size:14px;gap:5px;white-space:nowrap}
+  #playAll svg{width:17px}
+  .list{display:grid;gap:4px}
+  .item{display:flex;align-items:center;border-radius:14px;gap:4px;padding-right:6px}
+  .item.current{background:var(--tint)}
+  .song{flex:1;min-width:0;justify-content:flex-start;padding:9px 0 9px 10px;gap:15px;text-align:left}
+  .thumb{position:relative;flex:none;width:124px;height:70px;overflow:hidden;border-radius:9px;
+    justify-content:center;color:#fff9;background:linear-gradient(135deg,#fff1,transparent 60%),var(--color,#504254)}
+  .thumb svg{width:28px;height:28px}
+  .track,.artist{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+  .track{font-size:16px;font-weight:650}
+  .artist{margin-top:4px;font-weight:400;font-size:13px}
+  .current .track{color:var(--accent)}
+  .track svg{width:16px;height:16px;vertical-align:-2px;margin-right:6px}
+  .empty,.more{line-height:1.65;font-size:14px;color:var(--muted);padding:18px 12px}
+  .more{padding-top:8px}
+  .history{justify-content:flex-start;text-align:left;overflow-wrap:anywhere;color:var(--muted)}
+  .help{margin:20px 0 0;line-height:1.6;font-size:13px;color:var(--muted)}
+  .help summary{cursor:pointer;width:fit-content;padding:8px 0}
+  @media (hover:hover){
+    .item:hover,.actions button:hover,.option:hover,.chip[aria-pressed=false]:hover{background-color:#ffffff0c}
+    .ctl:not(.play):hover,.heart:hover,.tools button:hover,.tabs button:hover,.yt:hover{color:#fff}
+    .play:hover{filter:brightness(1.12)}
+  }
+  @media(min-width:901px) and (min-height:740px){
+    .player-card{position:sticky;top:14px}
+  }
+  @media(max-width:1050px){
+    .tabs{justify-content:space-between;gap:5px}
+    .tabs button{font-size:15px;gap:6px}
+    .song{gap:10px}
+    .details{padding-inline:20px}
+  }
+  @media(max-width:900px){
+    .wrap{width:min(100% - 32px,600px)}
+    .layout{grid-template-columns:100%;grid-template-areas:"top" "panel" "player" "library"}
+    header{margin-bottom:6px;min-height:68px;border:0;flex-wrap:wrap;gap:6px;padding:10px 0}
+    #account{width:100%}
+    #profile{width:100%}
+    #profileName{max-width:none;margin-right:auto}
+    h1{font-size:20px;gap:6px!important}
+    h1 img{width:36px;height:36px}
+    .actions{gap:2px}
+    #find{display:flex}
+    .actions button,#btnInstall{padding:0;background:transparent;border:0}
+    .actions .wide{display:none}
+    #btnSleep[aria-pressed=true]{padding:0 8px;font-size:13px;gap:4px}
+    .player-card{border-radius:20px}
+    .library{margin-top:24px}
+    .tabs button{padding:0 3px 8px}
+    .sleeve span{font-size:clamp(20px,6vw,32px)}
+    .search{margin:15px 0 12px;height:46px}
+    .chip{font-size:13px;padding-inline:13px;min-height:40px}
+    .list-heading{margin:6px 0 3px}
+    .song{padding:7px 0 7px 6px;gap:12px}
+    .item{padding-right:0}
+    .track{font-size:15px}
+  }
+  @media(max-width:540px){
+    .details{padding:7px 16px 0}
+    .title-row{margin-top:1px}
+    #nowAuthor{font-size:14px;margin-top:3px}
+    .controls{margin:0 auto 11px;justify-content:space-between}
+    .play{width:58px;height:58px}
+    .seek{margin-top:4px}
+    .tools{padding:3px 0;gap:8px;justify-content:space-between}
+    .tools .vol{display:none}
+    .panel{font-size:14px;margin:0 0 14px}
+    .tabs svg{width:18px}
+    .tabs button{font-size:14px;gap:5px}
+    .search input::placeholder{font-size:13px}
+  }
+  @media(max-width:370px){
+    .wrap{width:calc(100% - 20px)}
+    .actions{gap:0}
+    h1{font-size:17px}
+    h1 img{width:30px;height:30px}
+    .tabs svg,#btnSleep[aria-pressed=true] svg{display:none}
+    .song{gap:8px}
+    .list-heading h2{font-size:17px}
+    .controls{gap:3px}
+    .tools button{font-size:12px}
+  }
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z M18 3v5m-2.5-2.5h5"/></symbol>
+  <symbol id="install" viewBox="0 0 24 24"><path d="M12 15V3m-5 7 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21C10 19 2 14 2 8.4 2 3 9 1.1 12 6c3-4.9 10-3 10 2.4C22 14 14 19 12 21Z"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.5c0-1.5 1.4-2.1 2.6-1.4l12.2 7.5c1.1.7 1.1 2.1 0 2.8L8.6 20.9C7.4 21.6 6 21 6 19.5z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18" rx="1.4"/><rect x="14" y="3" width="5" height="18" rx="1.4"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M4 5q0-2 1.8-.9l10.8 7q1.3.9 0 1.8l-10.8 7Q4 21 4 19Z"/><rect x="17.5" y="4" width="3" height="16" rx="1"/></symbol>
+  <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-7q1-2 3-2h3m-3-3 3 3-3 3"/></symbol>
+  <symbol id="repeat" viewBox="0 0 24 24"><path d="m15 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h13M9 22l-4-4 4-4m12-1v2a3 3 0 0 1-3 3H5"/></symbol>
+  <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13-1q3 4 0 8m3-11q6 7 0 14"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path stroke-width="2.5" d="M3 10v4m4.5-9v14M12 2v20m4.5-15v10M21 9v6"/></symbol>
+  <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-2.8 6.2-6.2 2.8 2.8-6.2z"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><path d="M3 5v5h5M3.2 10a9 9 0 1 1 1.2 7M12 7v5l3.5 2"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="speed" viewBox="0 0 24 24"><path d="M4 19a10 10 0 1 1 16 0ZM12 14l5-6"/><circle cx="12" cy="14" r="1.2"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+<main class="wrap layout">
+  <header>
+    <h1 class="flex"><img src="icon.svg" alt="">Nhạc Mobile</h1>
+    <div class="actions flex">
+      <button id="find" aria-label="Tìm bài hát"><svg><use href="#search"/></svg></button>
+      <button id="btnSleep" aria-controls="sleepPanel" aria-expanded="false" aria-pressed="false" aria-label="Hẹn giờ tắt nhạc">
+        <svg><use href="#moon"/></svg><span id="sleepLabel" class="wide">Hẹn giờ</span>
+      </button>
+      <button id="btnInstall" aria-controls="installPanel" aria-expanded="false" aria-label="Cách cài ứng dụng">
+        <svg><use href="#install"/></svg><span class="wide">Cài ứng dụng</span>
+      </button>
+    </div>
+    <div class="flex" id="account">
+      <button class="option" id="btnGoogle" aria-controls="googlePanel" aria-expanded="false">Đăng nhập bằng Google</button>
+      <div id="googleButton"></div>
+      <span id="verifying" role="status" hidden>Đang xác minh tài khoản Google…</span>
+      <div class="flex" id="profile" hidden>
+        <img id="avatar" alt="" referrerpolicy="no-referrer" hidden>
+        <strong id="profileName"></strong>
+        <button id="btnLogout">Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+  <div id="panels">
+    <section class="panel" id="googlePanel" hidden>
+      <strong id="googleStatus" role="status">Chưa cấu hình Google Client ID. Bạn vẫn có thể nghe nhạc ở chế độ khách.</strong>
+      <ol>
+        <li>Trong <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Google Cloud Console</a>, chọn dự án và thiết lập Google Auth Platform cho Nhạc Mobile.</li>
+        <li>Chọn Clients → Create client → Web application. Thêm <strong>https://trannam.cv</strong> vào Authorized JavaScript origins rồi bấm Create.</li>
+        <li>Dán Client ID vào <strong>GOOGLE_CLIENT_ID</strong> trong <strong>google-config.js</strong>, đăng lại tệp lên website rồi tải lại trang. Không dùng Client Secret.</li>
+      </ol>
+      <button class="close" aria-label="Đóng hướng dẫn đăng nhập"><svg><use href="#cross"/></svg></button>
+    </section>
+    <section class="panel" id="sleepPanel" hidden>
+      <strong>Hẹn giờ tắt nhạc</strong>
+      <div id="options" class="flex">
+        <button class="option" value="15">15 phút</button>
+        <button class="option" value="30">30 phút</button>
+        <button class="option" value="60">60 phút</button>
+        <button class="option" value="0">Hủy hẹn giờ</button>
+      </div>
+      <button class="close" aria-label="Đóng hẹn giờ"><svg><use href="#cross"/></svg></button>
+    </section>
+    <section class="panel" id="installPanel" hidden>
+      <strong>Thêm Nhạc Mobile vào iPhone</strong>
+      <p>Trong Safari, chạm Chia sẻ → Thêm vào MH chính → bật Mở dưới dạng ứng dụng web nếu có → Thêm.</p>
+      <p id="insecure" hidden>Đây là bản xem trước. Hãy mở qua HTTPS để dùng đầy đủ tính năng cài đặt và lưu giao diện.</p>
+      <button class="close" aria-label="Đóng hướng dẫn"><svg><use href="#cross"/></svg></button>
+    </section>
+  </div>
+  <section class="player-card" id="playerCard" aria-label="Trình phát">
+    <div class="player-box" id="playerBox">
+      <button class="preview" id="preview" aria-label="Phát video trên YouTube">
+        <span class="record"></span>
+        <span class="sleeve"><span>Chúng ta của tương lai</span><img alt="" src="https://i.ytimg.com/vi/zoEtcR5EW08/hqdefault.jpg"></span>
+      </button>
+    </div>
+    <div class="details">
+      <div class="flex between">
+        <div class="flex status"><svg><use href="#bars"/></svg><span id="nowLabel" role="status">Sẵn sàng phát</span></div>
+        <a id="watch" class="yt" target="_blank" rel="noopener" aria-label="Mở video trên YouTube">
+          <svg class="solid" viewBox="0 0 26 20"><rect fill="#ff2533" x="0" y="1" width="26" height="18" rx="5"/><path fill="white" d="M10 6v8l7-4z"/></svg>
+          YouTube<svg><use href="#out"/></svg>
+        </a>
+      </div>
+      <div class="flex between title-row">
+        <div class="track-info"><h2 id="nowTitle"></h2><p id="nowAuthor"></p></div>
+        <button id="btnFav" class="heart"><svg><use href="#heart"/></svg></button>
+      </div>
+      <p id="notice" role="status" hidden></p>
+      <div class="seek">
+        <input id="seekBar" type="range" min="0" max="100" step="0.1" value="0" aria-label="Tua bài hát" disabled>
+        <div class="times flex between"><span id="timeCur">0:00</span><span id="timeDur">--:--</span></div>
+      </div>
+      <div class="controls flex">
+        <button class="ctl" id="btnShuffle" aria-label="Trộn bài" title="Trộn bài" aria-pressed="false"><svg><use href="#shuffle"/></svg></button>
+        <button class="ctl skip" id="btnPrev" aria-label="Bài trước"><svg class="solid" style="transform:rotate(180deg)"><use href="#next"/></svg></button>
+        <button class="ctl play" id="btnPlay" aria-label="Phát"><svg class="solid"><use href="#play"/></svg></button>
+        <button class="ctl skip" id="btnNext" aria-label="Bài tiếp theo"><svg class="solid"><use href="#next"/></svg></button>
+        <button class="ctl" id="btnRepeat" aria-label="Lặp danh sách" title="Lặp danh sách" aria-pressed="false"><svg><use href="#repeat"/></svg></button>
+      </div>
+      <div class="tools flex">
+        <label class="vol flex">
+          <svg><use href="#speaker"/></svg>
+          <input id="volBar" type="range" min="0" max="100" value="80" aria-label="Âm lượng" style="--progress:80%">
+        </label>
+        <button id="btnRate" aria-label="Đổi tốc độ phát" title="Tốc độ phát"><svg><use href="#speed"/></svg><span>1×</span></button>
+        <button id="btnWake" aria-pressed="false"><svg><use href="#sun"/></svg>Giữ màn hình sáng</button>
+      </div>
+    </div>
+  </section>
+  <section class="library" id="library" aria-label="Thư viện nhạc">
+    <nav class="tabs flex" aria-label="Danh sách nhạc">
+      <button value="all" aria-pressed="true"><svg><use href="#compass"/></svg>Khám phá</button>
+      <button value="favorites" aria-pressed="false"><svg><use href="#heart"/></svg>Yêu thích</button>
+      <button value="history" aria-pressed="false"><svg><use href="#clock"/></svg>Gần đây</button>
+    </nav>
+    <form class="search flex" id="searchForm" role="search">
+      <svg><use href="#search"/></svg>
+      <input id="searchInput" type="search" inputmode="search" enterkeyhint="search" maxlength="1024"
+        aria-label="Tìm bài hát, nghệ sĩ hoặc dán liên kết YouTube" placeholder="Tìm bài, nghệ sĩ hoặc dán link YouTube" autocomplete="off">
+      <button id="submitSearch" hidden aria-label="Phát kết quả đầu tiên"><svg class="solid"><use href="#play"/></svg></button>
+    </form>
+    <nav class="chips" id="genreChips" aria-label="Thể loại nhạc"></nav>
+    <div class="list-heading flex between">
+      <div class="flex" aria-live="polite"><h2 id="listTitle">Gợi ý cho bạn</h2><span id="count"></span></div>
+      <button id="playAll"><svg class="solid"><use href="#play"/></svg>Phát tất cả</button>
+    </div>
+    <div class="more" id="more" hidden><a id="youtubeSearch" target="_blank" rel="noopener">Tìm thêm trên YouTube ↗</a> · Dán liên kết video vào ô tìm để phát tại đây.</div>
+    <div class="list" id="list"></div>
+    <details class="help">
+      <summary>Tai nghe, màn hình và phát video</summary>
+      <p>Dùng nút âm lượng của iPhone. Nút phát, dừng, chuyển bài trên tai nghe tùy thuộc Safari và thiết bị.
+      Hãy giữ ứng dụng ở phía trước khi nghe. Nhạc sẽ tạm dừng khi chuyển ứng dụng hoặc khóa màn hình.
+      Video cần kết nối Internet. Nếu không phát được, chạm YouTube để mở video gốc.</p>
+    </details>
+  </section>
+</main>
+<template id="itemTemplate">
+  <div class="item">
+    <button class="song">
+      <span class="thumb flex"><svg><use href="#bars"/></svg><img alt="" loading="lazy"></span>
+      <span class="copy"><span class="track"></span><span class="artist"></span></span>
+    </button>
+    <button class="heart"><svg><use href="#heart"/></svg></button>
+  </div>
+</template>
+<script src="google-config.js"></script>
+<script>
+'use strict';
+const GENRES = ['Tất cả','Nhạc trẻ','DJ','Rap','Lofi','Bolero','Acoustic','EDM','Top Hits'];
+const tracks = [
+  ['zoEtcR5EW08','Chúng ta của tương lai','Sơn Tùng M-TP','Nhạc trẻ','Top Hits'],
+  ['Ws-QlpSltr8','Trốn tìm','Đen, MTV Band','Rap','Top Hits'],
+  ['flREuRJCdxw','Đường tôi chở em về (Lofi)','buitruonglinh, Freak D','Lofi'],
+  ['CEEV3qySoPI','Thủy triều (Cukak Remix)','Quang Hùng MasterD','DJ'],
+  ['CL13X-8o4h0','Bắc Bling (Bắc Ninh)','Hòa Minzy, Xuân Hinh, Masew, Tuấn Cry','Nhạc trẻ','Top Hits'],
+  ['ycGfvA1vkR8','Duyên phận','Như Quỳnh','Bolero'],
+  ['cQqRd44DVGw','Dấu mưa (Acoustic)','Trung Quân Idol','Acoustic'],
+  ['mw7Y0jQ8_BU','2 Phút Hơn (KAIZ Remix)','Pháo','DJ','Top Hits'],
+  ['i0nd3NPJ4MI','Không thể say','HIEUTHUHAI','Rap'],
+  ['60ItHLz5WEA','Faded','Alan Walker','EDM','Top Hits'],
+  ['_YzngEllRgM','Có em chờ','MIN, Mr. A','Nhạc trẻ'],
+  ['SdUH8uFHYr8','3107-2 (Lofi)','DuongG, Nâu, W/n, Freak D','Lofi'],
+  ['8pb1cHeW6Cg','Chiều sân ga','Phương Anh','Bolero'],
+  ['ZbR6dYkqorI','À Lôi','Double2T, Masew','Rap','Top Hits'],
+  ['0pLZsTr-eG8','Một đêm say (Acoustic Cover)','LyLy','Acoustic'],
+  ['n8X9_MgEdCg','Unity','TheFatRat','EDM'],
+  ['29wgWVTWORU','Đâu ai dám hứa (Speed Up, Cukak Remix)','CZEE','DJ'],
+  ['q6xlgHTlAdg','Kẻ theo đuổi ánh sáng (Lofi)','Huy Vạc, Tiến Nguyễn, Freak D','Lofi'],
+  ['ZF3b1nK-TjM','Đi đu đưa đi','Bích Phương','Nhạc trẻ'],
+  ['J3vqR9BEkYc','Lại nhớ người yêu','Đan Nguyên','Bolero'],
+  ['ulECLsjJCKE','N-SAO?','Suboi','Rap'],
+  ['fIAXaFo8A5U','Cứ chill thôi (Lofi)','Chillies, Rhymastic, Suni Hạ Linh, Datz','Lofi'],
+  ['KJhuW1W9Pv0','Bóng mây qua thềm','Hòa Minzy, Tùng Acoustic','Acoustic'],
+  ['RVP5N4QXHeQ','Sầu tím thiệp hồng','Quang Lê, Lệ Quyên','Bolero'],
+  ['IPYTxAHeR_o','Animals','Martin Garrix','EDM']
+].map(([id,title,author,...genres]) => ({id,title,author,genres}));
+
+const LS_FAV = 'nhac-mobile:favorites', LS_HIST = 'nhac-mobile:history';
+let accountSuffix = ''; // Khách tiếp tục dùng các khóa cũ.
+const validID = id => typeof id === 'string' && /^[\w-]{11}$/.test(id);
+const $ = id => document.getElementById(id);
+const thumbnail = id => 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg';
+const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')
+  .replace(/[^a-z0-9]+/g,' ').trim();
+
+function fmt(sec){
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  return Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2,'0');
+}
+function message(text){
+  $('notice').textContent = text;
+  $('notice').hidden = !text;
+}
+function loadLS(key){
+  try {
+    const list = JSON.parse(localStorage.getItem(key + accountSuffix));
+    if (Array.isArray(list)) return list.filter(t => t &&
+      ((validID(t.id) && typeof t.title === 'string') || (key === LS_HIST && typeof t.query === 'string')));
+  } catch {}
+  return [];
+}
+function saveLS(key, list){
+  try { localStorage.setItem(key + accountSuffix, JSON.stringify(list)); }
+  catch { message('Không lưu được trên máy. Thay đổi chỉ có trong lần mở này.'); }
+}
+let favorites = loadLS(LS_FAV), recent = loadLS(LS_HIST);
+let tab = 'all', genre = GENRES[0], results = [];
+let current = tracks[0], source = tracks, queue = tracks;
+let personalQueue = false;
+let shuffleOn = false, repeatOn = false, seeking = false;
+let player = null, playerReady = false, apiScript, loadTimer, isPlaying = false, wantPlay = false;
+let sleepUntil = 0, wakeLock = null;
+const media = navigator.mediaSession;
+
+function videoID(query){
+  try {
+    const url = new URL(/^https?:\/\//i.test(query) ? query : 'https://' + query);
+    const host = url.hostname.replace(/^www\./,'');
+    const [,path,code] = url.pathname.split('/');
+    let id;
+    if (host === 'youtu.be') id = path;
+    if (['youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com'].includes(host)) {
+      if (path === 'watch') id = url.searchParams.get('v');
+      if (['embed','shorts','live'].includes(path)) id = code;
+    }
+    return validID(id) ? id : null;
+  } catch { return null; }
+}
+
+// Thư viện và tìm kiếm
+function paintHeart(button, song){
+  const saved = favorites.some(t => t.id === song.id);
+  button.setAttribute('aria-pressed',saved);
+  button.setAttribute('aria-label',(saved ? 'Bỏ yêu thích ' : 'Yêu thích ') + song.title);
+}
+function toggleFavorite(song){
+  const index = favorites.findIndex(t => t.id === song.id);
+  if (index < 0) favorites.unshift(song);
+  else favorites.splice(index,1);
+  saveLS(LS_FAV,favorites);
+  paintHeart($('btnFav'),current);
+  renderList();
+}
+$('btnFav').onclick = () => toggleFavorite(current);
+
+function renderList(){
+  const query = $('searchInput').value.trim();
+  const id = videoID(query);
+  const all = [...new Map([...recent,...favorites,...tracks].filter(t => validID(t.id)).map(t => [t.id,t])).values()];
+  const items = tab === 'favorites' ? favorites : tab === 'history' ? recent : query ? all : tracks;
+  const words = normalize(query).split(' ');
+  const invalidLink = !id && /^(https?:\/\/|(?:www\.)?(?:youtu\.be|youtube\.com)\/)/i.test(query);
+  if (id) {
+    results = [all.find(t => t.id === id) || {id,title:'Video YouTube',author:id}];
+  } else {
+    results = invalidLink ? [] : items.filter(t => {
+      if (!validID(t.id)) return false;
+      const tags = t.genres || [];
+      if (genre !== GENRES[0] && !tags.includes(genre)) return false;
+      const label = normalize([t.title,t.author,...tags,tags.includes('DJ')?'remix':''].join(' '));
+      return words.every(word => label.includes(word));
+    });
+  }
+  $('genreChips').hidden = tab !== 'all' || !!query;
+  $('listTitle').textContent = query ? 'Kết quả' : tab === 'favorites' ? 'Yêu thích' :
+    tab === 'history' ? 'Nghe gần đây' : genre === GENRES[0] ? 'Gợi ý cho bạn' : genre;
+  $('count').textContent = results.length + ' bài';
+  $('playAll').hidden = results.length < 2;
+  $('submitSearch').hidden = !query || !results.length;
+  $('more').hidden = !query || !!id || invalidLink;
+  if (!$('more').hidden) $('youtubeSearch').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query);
+
+  const list = $('list');
+  list.replaceChildren();
+  for (const song of results) {
+    const row = $('itemTemplate').content.firstElementChild.cloneNode(true);
+    const cover = row.querySelector('img');
+    cover.onerror = () => cover.hidden = true;
+    cover.src = thumbnail(song.id);
+    row.querySelector('.thumb').style.setProperty('--color',['#864943','#3f546a','#585081','#725439','#476757'][song.id.charCodeAt(1)%5]);
+    row.querySelector('.track').textContent = song.title;
+    row.querySelector('.artist').textContent = song.author || 'YouTube';
+    if (song.id === current.id) {
+      row.classList.add('current');
+      row.querySelector('.song').setAttribute('aria-current','true');
+      row.querySelector('.track').prepend(document.querySelector('.status svg').cloneNode(true));
+    }
+    row.querySelector('.song').onclick = () => startQueue(song);
+    const heart = row.querySelector('.heart');
+    paintHeart(heart,song);
+    heart.onclick = () => toggleFavorite(song);
+    list.append(row);
+  }
+  if (!results.length) {
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = invalidLink ? 'Hãy dán liên kết đến một video YouTube cụ thể.' :
+      query ? 'Không tìm thấy bài phù hợp trong danh sách này.' :
+      tab === 'favorites' ? 'Chạm vào trái tim cạnh bài hát để lưu vào đây.' : 'Những bài đã phát sẽ xuất hiện ở đây.';
+    list.append(empty);
+  }
+  // Lịch sử ở phiên bản cũ chỉ có từ khóa.
+  if (tab === 'history' && !query) {
+    for (const entry of recent.filter(t => !validID(t.id) && t.query)) {
+      const button = document.createElement('button');
+      button.className = 'history';
+      button.textContent = 'Tìm lại · ' + entry.query;
+      button.onclick = () => {
+        document.querySelector('.tabs button[value="all"]').click();
+        $('searchInput').value = entry.query;
+        renderList();
+      };
+      list.append(button);
+    }
+  }
+}
+function renderGenres(){
+  $('genreChips').replaceChildren();
+  for (const name of GENRES) {
+    const button = document.createElement('button');
+    button.className = 'chip';
+    button.textContent = name;
+    button.setAttribute('aria-pressed',genre === name);
+    button.onclick = () => {
+      genre = name;
+      for (const b of $('genreChips').children) b.setAttribute('aria-pressed',b === button);
+      button.scrollIntoView({block:'nearest',inline:'nearest'});
+      renderList();
+    };
+    $('genreChips').append(button);
+  }
+}
+for (const button of document.querySelectorAll('.tabs button')) {
+  button.onclick = () => {
+    tab = button.value;
+    for (const b of button.parentElement.children) b.setAttribute('aria-pressed',b === button);
+    $('searchInput').value = '';
+    genre = GENRES[0];
+    renderGenres();
+    $('genreChips').scrollLeft = 0;
+    renderList();
+  };
+}
+$('find').onclick = () => {
+  document.querySelector('.tabs button[value="all"]').click();
+  $('searchInput').focus({preventScroll:true});
+  $('library').scrollIntoView();
+};
+$('searchInput').oninput = () => {
+  if (genre !== GENRES[0]) {
+    genre = GENRES[0];
+    renderGenres();
+    $('genreChips').scrollLeft = 0;
+  }
+  renderList();
+};
+$('searchForm').onsubmit = event => {
+  event.preventDefault();
+  if ($('searchInput').value.trim() && results.length) startQueue(results[0]);
+  else $('searchInput').blur();
+};
+$('playAll').onclick = () => startQueue(results[0]);
+
+// Giữ hàng đợi đang phát khi người dùng lọc thư viện.
+function orderQueue(){
+  queue = source.slice();
+  if (!shuffleOn) return;
+  queue = queue.filter(t => t.id !== current.id);
+  for (let i = queue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [queue[i],queue[j]] = [queue[j],queue[i]];
+  }
+  queue.unshift(current);
+}
+function startQueue(song){
+  $('searchInput').blur();
+  source = results.slice();
+  personalQueue = tab !== 'all' || source.some(t => !tracks.includes(t));
+  current = song;
+  orderQueue();
+  playSong(song);
+}
+function move(step, automatic = false){
+  const next = queue.findIndex(t => t.id === current.id) + step;
+  if (automatic && (next === queue.length && !repeatOn || !visiblePlayer())) return;
+  playSong(queue[(next + queue.length) % queue.length],automatic);
+}
+function visiblePlayer(){
+  const box = $('playerBox').getBoundingClientRect();
+  return !document.hidden && Math.min(innerHeight,box.bottom) - Math.max(0,box.top) > box.height / 2;
+}
+
+function paintCurrent(){
+  $('nowTitle').textContent = current.title;
+  $('nowAuthor').textContent = current.author || 'YouTube';
+  $('watch').href = 'https://www.youtube.com/watch?v=' + current.id;
+  paintHeart($('btnFav'),current);
+  renderList();
+}
+function playback(playing,label){
+  isPlaying = playing;
+  $('nowLabel').textContent = label;
+  $('btnPlay').setAttribute('aria-label',playing ? 'Tạm dừng' : 'Phát');
+  $('btnPlay').querySelector('use').setAttribute('href',playing ? '#pause' : '#play');
+  if (media) media.playbackState = playing ? 'playing' : 'paused';
+}
+function paintSeek(cur = 0,dur = 0){
+  $('timeCur').textContent = fmt(cur);
+  $('timeDur').textContent = dur > 0 ? fmt(dur) : '--:--';
+  $('seekBar').disabled = !(dur > 0);
+  $('seekBar').value = dur > 0 ? 100 * cur / dur : 0;
+  $('seekBar').style.setProperty('--progress',$('seekBar').value + '%');
+}
+
+// Chỉ tạo một trình phát YouTube sau thao tác phát.
+const cover = $('preview').querySelector('img');
+function showPreview(){
+  $('preview').hidden = false;
+  $('preview').querySelector('.sleeve span').textContent = current.title;
+  cover.hidden = false;
+  cover.onerror = () => cover.hidden = true;
+  cover.src = 'https://i.ytimg.com/vi/' + current.id + '/hqdefault.jpg';
+  $('preview').style.setProperty('--art','url(' + cover.src + ')');
+}
+function loadingFailed(){
+  clearTimeout(loadTimer);
+  wantPlay = false;
+  playerReady = false;
+  player?.destroy();
+  player = null;
+  $('player')?.remove();
+  apiScript?.remove();
+  apiScript = null;
+  showPreview();
+  playback(false,'Chưa tải được YouTube');
+  message('Kiểm tra kết nối rồi nhấn Phát để thử lại hoặc mở video trên YouTube.');
+}
+window.onYouTubeIframeAPIReady = function(){
+  if (player || !apiScript) return;
+  $('preview').hidden = true;
+  const target = document.createElement('div');
+  target.id = 'player';
+  $('playerBox').append(target);
+  player = new YT.Player('player',{
+    host:'https://www.youtube-nocookie.com',
+    videoId:current.id,
+    playerVars:{autoplay:0,playsinline:1,controls:1,rel:0,origin:location.origin},
+    events:{
+      onReady(e){
+        if (e.target !== player) return;
+        clearTimeout(loadTimer);
+        playerReady = true;
+        player.setVolume(Number($('volBar').value));
+        if (wantPlay && visiblePlayer() && !checkSleep()) {
+          player.loadVideoById(current.id);
+        } else {
+          wantPlay = false;
+          player.cueVideoById(current.id);
+          playback(false,'Sẵn sàng phát');
+        }
+      },
+      onStateChange,
+      onError(e){
+        if (e.target !== player) return;
+        wantPlay = false;
+        const errors = {2:'Liên kết không hợp lệ',5:'Trình phát không hỗ trợ video này',
+          100:'Video đã bị xóa hoặc đặt riêng tư',101:'Chủ kênh chặn phát nhúng',150:'Chủ kênh chặn phát nhúng',
+          153:'YouTube không xác định được trang nhúng. Hãy mở ứng dụng qua HTTP hoặc HTTPS'};
+        playback(false,'Chưa phát được');
+        message((errors[e.data] || 'Lỗi YouTube ' + e.data) + '. Mở trên YouTube hoặc chọn bài khác.');
+      },
+      onAutoplayBlocked(){
+        wantPlay = false;
+        playback(false,'Chờ phát');
+        message('Chạm nút phát trong video YouTube để bắt đầu nghe.');
+      },
+      onPlaybackRateChange(e){ $('btnRate').querySelector('span').textContent = e.data + '×'; }
+    }
+  });
+};
+function playSong(song, automatic = false){
+  if (document.hidden) return;
+  current = song;
+  wantPlay = true;
+  message('');
+  paintCurrent();
+  paintSeek();
+  seeking = false;
+  playback(false,'Đang tải video…');
+  if (!automatic && !visiblePlayer()) $('playerCard').scrollIntoView({block:'start'});
+  if (location.protocol === 'file:') {
+    wantPlay = false;
+    playback(false,'Cần địa chỉ web');
+    message('Hãy mở app bằng máy chủ HTTP hoặc HTTPS theo hướng dẫn trong README.md.');
+    return;
+  }
+  if (playerReady) {
+    player.loadVideoById(song.id);
+    return;
+  }
+  if (!player) showPreview();
+  if (apiScript) return;
+  apiScript = document.createElement('script');
+  loadTimer = setTimeout(loadingFailed,18000);
+  if (window.YT?.Player) window.onYouTubeIframeAPIReady();
+  else {
+    apiScript.onerror = loadingFailed;
+    apiScript.src = 'https://www.youtube.com/iframe_api';
+    document.head.append(apiScript);
+  }
+}
+function pause(){
+  wantPlay = false;
+  if (playerReady) player.pauseVideo();
+  playback(false,'Đã tạm dừng');
+}
+function resume(){
+  if (document.hidden || checkSleep()) return;
+  if (!playerReady) return playSong(current);
+  if (!visiblePlayer()) $('playerCard').scrollIntoView({block:'start'});
+  wantPlay = true;
+  message('');
+  player.playVideo();
+}
+function onStateChange(e){
+  if (!playerReady || e.target !== player) return;
+  const state = e.data;
+  if (state === YT.PlayerState.PLAYING) {
+    if (document.hidden) return pause();
+    if (checkSleep()) return;
+    wantPlay = true;
+    playback(true,'Đang phát');
+    message('');
+    // Video có thể đổi từ gợi ý ngay trong trình phát.
+    const data = player.getVideoData?.();
+    if (validID(data?.video_id) && data.video_id !== current.id) {
+      current = tracks.find(t => t.id === data.video_id) || {id:data.video_id,title:data.title || 'Video YouTube',author:data.author};
+      source = queue = [current];
+    }
+    if (data?.title && !current.genres) {
+      current.title = data.title;
+      current.author = data.author || 'YouTube';
+      if (favorites.some(t => t.id === current.id)) {
+        favorites = favorites.map(t => t.id === current.id ? current : t);
+        saveLS(LS_FAV,favorites);
+      }
+    }
+    recent = [current,...recent.filter(t => t.id !== current.id)].slice(0,30);
+    saveLS(LS_HIST,recent);
+    paintCurrent();
+    document.title = current.title + ' — Nhạc Mobile';
+    if (media && window.MediaMetadata) {
+      media.metadata = new MediaMetadata({title:current.title,artist:current.author || 'YouTube',
+        album:'Nhạc Mobile',artwork:[{src:thumbnail(current.id),sizes:'320x180',type:'image/jpeg'}]});
+    }
+  } else if (state === YT.PlayerState.BUFFERING) {
+    if (document.hidden) return pause();
+    playback(true,'Đang tải video…');
+  } else if (state === YT.PlayerState.PAUSED) {
+    wantPlay = false;
+    playback(false,'Đã tạm dừng');
+  } else if (state === YT.PlayerState.ENDED) {
+    const advance = wantPlay;
+    wantPlay = false;
+    playback(false,'Đã phát xong');
+    if (advance && !checkSleep()) move(1,true);
+  }
+}
+
+$('preview').onclick = () => playSong(current);
+$('btnPlay').onclick = () => isPlaying ? pause() : resume();
+$('btnNext').onclick = () => move(1);
+$('btnPrev').onclick = () => move(-1);
+$('btnShuffle').onclick = function(){
+  shuffleOn = !shuffleOn;
+  this.setAttribute('aria-pressed',shuffleOn);
+  orderQueue();
+};
+$('btnRepeat').onclick = function(){
+  repeatOn = !repeatOn;
+  this.setAttribute('aria-pressed',repeatOn);
+};
+$('btnRate').onclick = () => {
+  if (!playerReady) return message('Hãy phát một video trước khi đổi tốc độ.');
+  const rates = [1,1.25,1.5,0.75].filter(r => player.getAvailablePlaybackRates().includes(r));
+  if (rates.length < 2) return message('Video này không hỗ trợ thay đổi tốc độ.');
+  player.setPlaybackRate(rates[(rates.indexOf(player.getPlaybackRate()) + 1) % rates.length]);
+};
+$('volBar').oninput = function(){
+  this.style.setProperty('--progress',this.value + '%');
+  if (playerReady) player.setVolume(Number(this.value));
+};
+$('seekBar').oninput = function(){
+  seeking = true;
+  this.style.setProperty('--progress',this.value + '%');
+  $('timeCur').textContent = fmt(player.getDuration() * Number(this.value) / 100);
+};
+$('seekBar').onchange = function(){
+  if (playerReady) player.seekTo(player.getDuration() * Number(this.value) / 100,true);
+  seeking = false;
+};
+$('seekBar').onpointercancel = () => seeking = false;
+setInterval(() => {
+  if (document.hidden || !playerReady || seeking) return;
+  const cur = player.getCurrentTime() || 0, dur = player.getDuration() || 0;
+  paintSeek(cur,dur);
+  if (media?.setPositionState && dur > 0) {
+    try { media.setPositionState({duration:dur,position:Math.min(cur,dur),playbackRate:player.getPlaybackRate()}); }
+    catch {}
+  }
+},500);
+
+// Cài ứng dụng, hẹn giờ và giữ màn hình sáng
+$('insecure').hidden = window.isSecureContext;
+const panelButtons = document.querySelectorAll('header button[aria-controls]');
+function showPanel(id){
+  for (const button of panelButtons) {
+    const panel = $(button.getAttribute('aria-controls'));
+    panel.hidden = panel.id !== id || !panel.hidden;
+    button.setAttribute('aria-expanded',!panel.hidden);
+  }
+}
+for (const button of panelButtons) {
+  button.onclick = () => showPanel(button.getAttribute('aria-controls'));
+}
+for (const button of document.querySelectorAll('.close')) button.onclick = () => showPanel();
+document.addEventListener('keydown',e => { if (e.key === 'Escape') showPanel(); });
+
+$('btnWake').onclick = async () => {
+  if (!navigator.wakeLock) return message('Giữ màn hình sáng cần HTTPS và thiết bị hỗ trợ.');
+  if (wakeLock) {
+    await wakeLock.release();
+    return;
+  }
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    $('btnWake').setAttribute('aria-pressed','true');
+    wakeLock.addEventListener('release',() => {
+      wakeLock = null;
+      $('btnWake').setAttribute('aria-pressed','false');
+    });
+    message('');
+  } catch { message('Thiết bị chưa cho phép giữ màn hình sáng.'); }
+};
+
+function checkSleep(){
+  if (!sleepUntil) return false;
+  const remaining = Math.ceil((sleepUntil - Date.now()) / 1000);
+  if (remaining > 0) {
+    $('sleepLabel').textContent = fmt(remaining);
+    return false;
+  }
+  sleepUntil = 0;
+  paintSleep();
+  pause();
+  wakeLock?.release().catch(() => {});
+  message('Đã hết giờ nghe nhạc.');
+  return true;
+}
+function paintSleep(){
+  $('btnSleep').setAttribute('aria-pressed',!!sleepUntil);
+  $('sleepLabel').classList.toggle('wide',!sleepUntil);
+  $('sleepLabel').textContent = 'Hẹn giờ';
+  checkSleep();
+}
+for (const button of $('options').children) {
+  button.onclick = () => {
+    const minutes = Number(button.value);
+    sleepUntil = minutes ? Date.now() + minutes * 60000 : 0;
+    paintSleep();
+    showPanel();
+  };
+}
+setInterval(checkSleep,1000);
+
+// Tai nghe tùy khả năng của trình duyệt. Không tiếp tục phát khi ứng dụng bị ẩn.
+if (media) {
+  const actions = {
+    play:resume, pause, stop:pause, nexttrack:() => move(1), previoustrack:() => move(-1),
+    seekbackward:d => player.seekTo(Math.max(0,player.getCurrentTime() - (d.seekOffset || 10)),true),
+    seekforward:d => player.seekTo(Math.min(player.getDuration(),player.getCurrentTime() + (d.seekOffset || 10)),true),
+    seekto:d => player.seekTo(d.seekTime,true)
+  };
+  for (const [action,fn] of Object.entries(actions)) {
+    try {
+      media.setActionHandler(action,d => {
+        if (playerReady && !document.hidden && !checkSleep()) fn(d);
+      });
+    } catch {}
+  }
+}
+function leaveApp(){
+  if (playerReady || wantPlay) pause();
+}
+document.addEventListener('visibilitychange',() => document.hidden ? leaveApp() : checkSleep());
+window.addEventListener('pagehide',leaveApp);
+window.addEventListener('pageshow',checkSleep);
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load',() => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+renderGenres();
+paintCurrent();
+showPreview();
+
+// Google Identity Services chỉ chọn thư viện cục bộ cho lần mở trang này.
+function switchProfile(profile){
+  accountSuffix = profile ? ':google:' + profile.sub : '';
+  favorites = loadLS(LS_FAV);
+  recent = loadLS(LS_HIST);
+  $('searchInput').value = '';
+  // Giữ bài đang phát, bỏ hàng đợi riêng của tài khoản trước.
+  if (personalQueue) {
+    source = tracks.some(t => t.id === current.id) ? tracks : [current,...tracks];
+    personalQueue = false;
+    orderQueue();
+  }
+  paintCurrent();
+  $('googleButton').hidden = !!profile;
+  $('profile').hidden = !profile;
+  $('profileName').textContent = profile ? profile.name || 'Tài khoản Google' : '';
+  const avatar = $('avatar');
+  avatar.hidden = true;
+  avatar.removeAttribute('src');
+  if (/^https:\/\/[\w.-]+\.googleusercontent\.com\//i.test(profile?.picture)) {
+    avatar.onerror = () => avatar.hidden = true;
+    avatar.hidden = false;
+    avatar.src = profile.picture;
+  }
+}
+$('btnLogout').onclick = () => {
+  switchProfile(null);
+  window.google?.accounts?.id?.disableAutoSelect();
+};
+
+const clientId = typeof window.GOOGLE_CLIENT_ID === 'string' ? window.GOOGLE_CLIENT_ID.trim() : '';
+if (clientId && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
+  $('googleStatus').textContent = 'Client ID chưa đúng định dạng. Hãy sao chép đầy đủ mã ứng dụng Web từ Google Cloud.';
+} else if (clientId && (!window.isSecureContext || !/^https?:$/.test(location.protocol))) {
+  $('googleStatus').textContent = 'Đăng nhập Google cần địa chỉ web hợp lệ. Hãy mở https://trannam.cv bằng Safari.';
+} else if (clientId) {
+  const sdk = document.createElement('script');
+  sdk.src = 'https://accounts.google.com/gsi/client?hl=vi';
+  sdk.async = true;
+  $('googleStatus').textContent = 'Đang tải Google. Nếu phải chờ lâu, hãy kiểm tra kết nối và tải lại trang.';
+  sdk.onerror = () => {
+    $('googleStatus').textContent = 'Không tải được Google. Hãy kiểm tra kết nối, trình chặn nội dung và tải lại trang. Bạn vẫn có thể nghe nhạc.';
+  };
+  sdk.onload = () => {
+    try {
+      const nonce = crypto.randomUUID();
+      google.accounts.id.initialize({
+        client_id:clientId, ux_mode:'popup', auto_select:false, nonce,
+        callback:response => signIn(response?.credential,nonce)
+      });
+      google.accounts.id.renderButton($('googleButton'),{
+        type:'standard', theme:'filled_black', size:'large', shape:'pill', text:'signin_with', locale:'vi'
+      });
+      $('btnGoogle').hidden = true;
+      if (!$('googlePanel').hidden) showPanel();
+    } catch { sdk.onerror(); }
+  };
+  document.head.append(sdk);
+}
+
+async function signIn(credential,nonce){
+  if (!clientId || accountSuffix || $('googleButton').hidden) return;
+  $('googleButton').hidden = true;
+  $('verifying').hidden = false;
+  try {
+    // Chỉ tải khóa công khai của Google. Không lưu hay gửi ID token đi.
+    const bytes = part => Uint8Array.from(atob(part.replace(/-/g,'+').replace(/_/g,'/')),c => c.charCodeAt(0));
+    const decode = part => JSON.parse(new TextDecoder().decode(bytes(part)));
+    const parts = credential.split('.');
+    const header = decode(parts[0]);
+    if (parts.length !== 3 || header.alg !== 'RS256' || !header.kid) throw Error();
+    const response = await fetch('https://www.googleapis.com/oauth2/v3/certs',{
+      credentials:'omit', signal:AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw Error();
+    const {keys} = await response.json();
+    const jwk = keys.find(k => k.kid === header.kid && k.kty === 'RSA');
+    const alg = {name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'};
+    const key = await crypto.subtle.importKey('jwk',jwk,alg,false,['verify']);
+    const data = new TextEncoder().encode(parts[0] + '.' + parts[1]);
+    if (!await crypto.subtle.verify(alg,key,bytes(parts[2]),data)) throw Error();
+    const user = decode(parts[1]);
+    if (!['https://accounts.google.com','accounts.google.com'].includes(user.iss) ||
+        user.aud !== clientId || user.nonce !== nonce || !Number.isFinite(user.exp) ||
+        user.exp <= Date.now()/1000 || typeof user.sub !== 'string' || !user.sub) throw Error();
+    if (!$('googlePanel').hidden) showPanel();
+    switchProfile(user);
+  } catch {
+    $('googleButton').hidden = false;
+    $('googleStatus').textContent = 'Không xác minh được tài khoản. Kiểm tra kết nối và cấu hình Google rồi thử đăng nhập lại.';
+    if ($('googlePanel').hidden) showPanel('googlePanel');
+  } finally {
+    $('verifying').hidden = true;
+  }
+}
+</script>
+</body>
+</html>
